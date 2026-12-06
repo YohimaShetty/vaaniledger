@@ -1,0 +1,5 @@
+google-genai>=2.0
+fastapi
+uvicorn[standard]
+numpy
+google-cloud-firestore
