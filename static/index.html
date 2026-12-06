@@ -1,0 +1,183 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VaaniLedger</title><style>
+:root{color-scheme:light;--bg:#f4f6fb;--panel:#fff;--line:#dfe5f0;--line2:#eef1f6;--field:#c5cede;--ink:#1c2230;--mute:#5d667a;--blue:#1a56c4;--green:#137333;--amber:#b06000;--red:#b3261e;--amberbg:#fff3e0;--greenbg:#e3f4e8;--redbg:#fdecea;--pill:#e9ecf3;--bar:#e5e9f2;--you:#e8f0fe;--agent:#f1f3f4;--act:#fff7e0}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f131b;--panel:#181e2a;--line:#2a3345;--line2:#232b3a;--field:#3a4560;--ink:#e6eaf2;--mute:#9aa5ba;--blue:#5b8def;--green:#4cc27a;--amber:#f0a73c;--red:#ff7b72;--amberbg:#3a2c12;--greenbg:#12301f;--redbg:#3a1a18;--pill:#252d3d;--bar:#232b3a;--you:#1f2f52;--agent:#222a38;--act:#33290f}
+*{box-sizing:border-box}
+body{font:16px/1.4 system-ui,sans-serif;margin:0;background:var(--bg);color:var(--ink)}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:22px;margin:0}header small{color:var(--mute);font-size:12px;margin-right:auto}
+#micbar{height:5px;background:var(--bar)}#lvl{height:5px;width:0;background:var(--green)}
+main{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;padding:16px 20px;max-width:1280px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:0 0 10px}
+button,input,select{font:inherit;font-size:14px;padding:8px 12px;border-radius:8px;border:1px solid var(--field);background:var(--panel);color:var(--ink)}
+button{cursor:pointer}button.main{background:var(--blue);color:#fff;border:0}button.ok{background:var(--green);color:#fff;border:0}button.no{color:var(--red)}
+input{width:130px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-bottom:8px}td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line2)}th{color:var(--mute);font-weight:600;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--amberbg);color:var(--amber);font-size:13px;margin:6px 6px 0 0;font-weight:600}.chip.ok{background:var(--greenbg);color:var(--green)}.chip.bad{background:var(--redbg);color:var(--red)}
+#status{padding:4px 12px;border-radius:999px;background:var(--pill);color:var(--mute);font-size:14px;max-width:340px}
+#status.on{background:var(--greenbg);color:var(--green)}#status.bad{background:var(--redbg);color:var(--red)}
+.lat{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}#lat{font-size:46px;font-weight:700;line-height:1}#lat.g{color:var(--green)}#lat.a{color:var(--amber)}#lat.r{color:var(--red)}
+#stats{color:var(--mute);font-size:14px;margin-top:4px}
+#talk{max-height:280px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.b{padding:7px 11px;border-radius:12px;max-width:92%;font-size:15px}.b.you{background:var(--you);align-self:flex-end}.b.agent{background:var(--agent)}.b.act{background:var(--act);color:var(--amber);font:12px ui-monospace,monospace}
+#log{max-height:260px;overflow:auto}#log div{padding:5px 0 5px 12px;border-left:3px solid var(--line);font-size:14px;margin-left:4px}#log .c{border-color:var(--green)}#log .w{border-color:var(--amber)}
+details summary{cursor:pointer;color:var(--mute);font-size:13px}
+#theme{padding:8px 10px}
+</style><script>try{var t=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}</script></head><body>
+<header><h1>VaaniLedger</h1><small>voice ledger for shops · sample data only</small>
+<input id="code" type="password" placeholder="Access code"><button class="main" id="start">Start</button><button id="stop">Stop</button><select id="dev" style="max-width:230px"></select><span id="status">Idle</span><select id="lang" aria-label="Language" style="max-width:110px"><option value="en">English</option><option value="hi">हिन्दी</option><option value="kn">ಕನ್ನಡ</option></select><button id="theme" title="Switch light / dark mode" aria-label="Switch light or dark mode">🌙</button></header>
+<div id="micbar"><div id="lvl"></div></div>
+<main><section>
+<div class="card"><h2>Draft entry</h2><div id="draft">No draft</div>
+<div class="row" style="margin-top:10px"><button class="ok" id="save">Save</button><button id="cancel">Cancel</button><input id="pin" type="password" placeholder="Owner PIN"><button id="approve">Approve</button><button class="no" id="reject">Reject</button></div></div>
+<div class="card"><h2>Conversation</h2><div id="talk"></div></div>
+<div class="card"><h2>Type an entry (when it is too noisy to speak)</h2><div class="row"><select id="mk"><option value="credit_sale">Credit sale</option><option value="cash_sale">Cash sale</option><option value="payment">Payment</option></select><select id="mc"></select><select id="mi"></select><input id="mq" type="number" min="1" placeholder="Qty or ₹" style="width:100px"><button id="mgo">Make draft</button></div></div>
+<div class="card"><details><summary>Manage shop data (owner PIN): customers and stock</summary>
+<div class="row" style="margin-top:10px"><select id="op"><option value="add_customer">Add customer</option><option value="update_customer">Update customer</option><option value="delete_customer">Delete customer</option><option value="add_item">Add item</option><option value="update_item">Update item</option><option value="delete_item">Delete item</option></select>
+<input id="mn" list="names" placeholder="Name" style="width:150px"><datalist id="names"></datalist>
+<input id="m1" type="number" min="0" style="width:150px"><input id="m2" type="number" min="0" style="width:150px"><input id="ma" placeholder="Other spoken names, comma separated (optional)" style="width:250px"><button id="mg">Apply</button></div>
+<div id="mres" style="margin-top:8px;color:var(--mute);font-size:14px">Uses the Owner PIN box above. Balances change only through entries, never by editing a number.</div></details></div>
+<div class="card"><details><summary>Test tools: text test and recorded audio</summary>
+<div class="row" style="margin-top:8px"><input id="tx" style="width:260px" value="Hello, what can you do?"><button id="sendtx">Send text test</button></div>
+<div class="row" style="margin-top:8px"><label>Use a recording instead of the mic: <input type="file" id="rec" accept="audio/*" style="width:auto"></label></div></details></div>
+</section><section>
+<div class="card"><h2>Response latency</h2><div class="lat"><div id="lat">–</div><span style="color:var(--mute)">end of your speech → first reply audio</span></div><div id="stats"></div><div class="row" style="margin-top:10px"><button id="csv">Download CSV</button></div></div>
+<div class="card"><h2>Impact (measured in this session)</h2><div id="impact"></div><div class="row" style="margin-top:8px;color:var(--mute);font-size:13px">Assumed manual time per entry (seconds): <input id="base" type="number" min="1" value="60" style="width:70px"></div></div>
+<div class="card"><h2>Today's summary</h2><div id="sum"></div></div>
+<div class="card"><h2>Ledger and stock</h2><div id="tables"></div></div>
+<div class="card"><h2>Agent actions</h2><div id="log"></div></div>
+</section></main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let ws,ctx,stream,playAt=0,sources=[],draft=null,lastVoice=0,floor=0.01,waiting=false,fresh=true,samples=[],lastWho='';
+const worklet=`class P extends AudioWorkletProcessor{constructor(){super();this.b=[];this.pos=0}
+process(i){const x=i[0][0];if(!x)return true;const r=sampleRate/16000;
+while(this.pos<x.length){this.b.push(x[Math.floor(this.pos)]);this.pos+=r}this.pos-=x.length;
+if(this.b.length>=640){const o=new Int16Array(this.b.length);let e=0;this.b.forEach((v,k)=>{v=Math.max(-1,Math.min(1,v));o[k]=v*32767;e+=v*v});
+this.port.postMessage({pcm:o.buffer,rms:Math.sqrt(e/o.length)},[o.buffer]);this.b=[]}return true}}registerProcessor('p',P)`;
+const setTheme=t=>{document.documentElement.dataset.theme=t;$('theme').textContent=t==='dark'?'☀️':'🌙';try{localStorage.setItem('theme',t)}catch(e){}};
+$('theme').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+$('theme').textContent=document.documentElement.dataset.theme==='dark'?'☀️':'🌙';
+
+const I18N={
+hi:{"voice ledger for shops · sample data only":"दुकानों के लिए आवाज़ वाला बही-खाता · केवल नमूना डेटा","Access code":"एक्सेस कोड","Start":"शुरू करें","Stop":"रोकें","Draft entry":"ड्राफ़्ट एंट्री","Save":"सेव करें","Cancel":"रद्द करें","Owner PIN":"मालिक का PIN","Approve":"मंज़ूर करें","Reject":"अस्वीकार करें","Conversation":"बातचीत","Type an entry (when it is too noisy to speak)":"एंट्री टाइप करें (जब बोलना मुश्किल हो)","Credit sale":"उधार बिक्री","Cash sale":"नकद बिक्री","Payment":"भुगतान","Qty or ₹":"मात्रा या ₹","Make draft":"ड्राफ़्ट बनाएं","Manage shop data (owner PIN): customers and stock":"दुकान का डेटा (मालिक PIN): ग्राहक और स्टॉक","Test tools: text test and recorded audio":"टेस्ट टूल: टेक्स्ट और रिकॉर्ड की हुई आवाज़","Response latency":"जवाब में देरी","end of your speech → first reply audio":"आपके बोलना खत्म करने से पहली आवाज़ तक","Download CSV":"CSV डाउनलोड करें","Impact (measured in this session)":"असर (इस सत्र में मापा गया)","Assumed manual time per entry (seconds):":"हाथ से एंट्री का अनुमानित समय (सेकंड):","Today's summary":"आज का सारांश","Ledger and stock":"बही-खाता और स्टॉक","Agent actions":"एजेंट की कार्रवाइयाँ"},
+kn:{"voice ledger for shops · sample data only":"ಅಂಗಡಿಗಳಿಗಾಗಿ ಧ್ವನಿ ಲೆಡ್ಜರ್ · ಮಾದರಿ ಡೇಟಾ ಮಾತ್ರ","Access code":"ಪ್ರವೇಶ ಕೋಡ್","Start":"ಪ್ರಾರಂಭಿಸಿ","Stop":"ನಿಲ್ಲಿಸಿ","Draft entry":"ಕರಡು ನಮೂದು","Save":"ಉಳಿಸಿ","Cancel":"ರದ್ದುಮಾಡಿ","Owner PIN":"ಮಾಲೀಕರ PIN","Approve":"ಅನುಮೋದಿಸಿ","Reject":"ತಿರಸ್ಕರಿಸಿ","Conversation":"ಸಂಭಾಷಣೆ","Type an entry (when it is too noisy to speak)":"ನಮೂದು ಟೈಪ್ ಮಾಡಿ (ಮಾತನಾಡಲು ಗದ್ದಲ ಇದ್ದಾಗ)","Credit sale":"ಸಾಲದ ಮಾರಾಟ","Cash sale":"ನಗದು ಮಾರಾಟ","Payment":"ಪಾವತಿ","Qty or ₹":"ಪ್ರಮಾಣ ಅಥವಾ ₹","Make draft":"ಕರಡು ಮಾಡಿ","Manage shop data (owner PIN): customers and stock":"ಅಂಗಡಿ ಡೇಟಾ (ಮಾಲೀಕರ PIN): ಗ್ರಾಹಕರು ಮತ್ತು ಸ್ಟಾಕ್","Test tools: text test and recorded audio":"ಪರೀಕ್ಷಾ ಸಾಧನಗಳು: ಪಠ್ಯ ಮತ್ತು ರೆಕಾರ್ಡ್ ಮಾಡಿದ ಆಡಿಯೋ","Response latency":"ಪ್ರತಿಕ್ರಿಯೆ ವಿಳಂಬ","end of your speech → first reply audio":"ನಿಮ್ಮ ಮಾತು ಮುಗಿದಾಗಿನಿಂದ ಮೊದಲ ಧ್ವನಿ ಉತ್ತರದವರೆಗೆ","Download CSV":"CSV ಡೌನ್‌ಲೋಡ್","Impact (measured in this session)":"ಪರಿಣಾಮ (ಈ ಸೆಶನ್‌ನಲ್ಲಿ ಅಳೆದದ್ದು)","Assumed manual time per entry (seconds):":"ಕೈಯಿಂದ ಒಂದು ನಮೂದಿಗೆ ಅಂದಾಜು ಸಮಯ (ಸೆಕೆಂಡ್):","Today's summary":"ಇಂದಿನ ಸಾರಾಂಶ","Ledger and stock":"ಲೆಡ್ಜರ್ ಮತ್ತು ಸ್ಟಾಕ್","Agent actions":"ಏಜೆಂಟ್ ಕ್ರಿಯೆಗಳು"}};
+const orig=new WeakMap();
+function setLang(l){
+  const keys=new Set(Object.keys(I18N.hi));
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+  while(n=w.nextNode()){if(n.parentNode.closest('script,style'))continue;
+    let k=orig.get(n);if(!k){const t=n.nodeValue.trim();if(!keys.has(t))continue;k=t;orig.set(n,k)}
+    n.nodeValue=l==='en'?k:(I18N[l][k]||k)}
+  document.querySelectorAll('[placeholder]').forEach(e=>{if(!e.dataset.ph)e.dataset.ph=e.placeholder;e.placeholder=l==='en'?e.dataset.ph:(I18N[l][e.dataset.ph]||e.dataset.ph)});
+  document.documentElement.lang=l;try{localStorage.setItem('lang',l)}catch(e){}}
+$('lang').onchange=()=>setLang($('lang').value);
+try{const l=localStorage.getItem('lang');if(l&&I18N[l]){$('lang').value=l;setLang(l)}}catch(e){}
+const send=o=>ws&&ws.readyState===1&&ws.send(JSON.stringify(o));
+function flush(){sources.forEach(s=>{try{s.stop()}catch{}});sources=[];playAt=0}
+function play(buf){
+ if(fresh&&waiting&&lastVoice){samples.push(Math.round(performance.now()-lastVoice));waiting=false;showLat()}
+ fresh=false;
+ const i=new Int16Array(buf),f=Float32Array.from(i,v=>v/32768),a=ctx.createBuffer(1,f.length,24000);a.copyToChannel(f,0);
+ const s=ctx.createBufferSource();s.buffer=a;s.connect(ctx.destination);playAt=Math.max(playAt,ctx.currentTime+.02);s.start(playAt);playAt+=a.duration;
+ sources.push(s);s.onended=()=>sources=sources.filter(x=>x!==s)}
+function med(){const s=[...samples].sort((a,b)=>a-b),n=s.length;return n?Math.round((s[(n-1>>1)]+s[n>>1])/2):0}
+function pct(p){const s=[...samples].sort((a,b)=>a-b);return s[Math.max(0,Math.ceil(p*s.length)-1)]}
+function showLat(){const v=samples.at(-1);send({type:'lat',ms:v});$('lat').textContent=v+' ms';$('lat').className=v<1000?'g':v<2000?'a':'r';
+ $('stats').textContent=`replies ${samples.length} · median ${med()} ms · p95 ${pct(.95)} ms · under 1 s: ${samples.filter(x=>x<1000).length}/${samples.length}`}
+function mic(d){
+ /* adaptive noise floor so counter noise is not counted as speech */
+ const voiced=d.rms>Math.max(.02,floor*2.5);
+ floor=d.rms<floor?d.rms:floor*1.01+1e-5;
+ if(voiced){lastVoice=performance.now();waiting=true}
+ $('lvl').style.width=Math.min(100,d.rms*600)+'%';
+ if(ws&&ws.readyState===1)ws.send(d.pcm)}
+function say(who,t){const k=who==='You'?'you':who==='Agent'?'agent':'act',tk=$('talk');
+ if(who==='Action'||who!==lastWho||!tk.lastChild){const d=document.createElement('div');d.className='b '+k;tk.appendChild(d)}
+ tk.lastChild.textContent+=t;lastWho=who;tk.scrollTop=1e9}
+let lastM=null;
+function impact(){const mt=lastM;if(!mt)return;const b=+$('base').value||60,a=mt.avg_seconds_per_entry,row=(k,v)=>`<tr><td>${k}</td><td><b>${v}</b></td></tr>`;
+ $('impact').innerHTML='<table>'+row('Entries saved',mt.entries_saved)+row('Avg time per entry (draft → save)',a==null?'–':a+' s')
+ +row('Median reply latency',mt.median_latency_ms==null?'–':mt.median_latency_ms+' ms')+row('Replies under 1 s',mt.under_1s+' / '+mt.replies_timed)
+ +row('Saves with read-back or screen confirmation',mt.saves_with_confirmation+' / '+mt.saves_total)+row('Unconfirmed saves blocked',mt.unsafe_saves_blocked)
+ +row('Owner approvals',mt.owner_approvals)+row('Spoken corrections handled',mt.corrections)+row('Undos',mt.undos)
+ +row('Estimated time saved (vs assumed baseline)',a==null?'–':(mt.entries_saved*(b-a)/60).toFixed(1)+' min')+'</table>'}
+function render(m){
+ draft=m.draft;
+ $('draft').innerHTML=!draft?'<span style="color:var(--mute)">No draft yet. Speak, or type an entry.</span>':`<b>${draft.undo_of?'UNDO of entry '+draft.undo_of+' · ':''}${esc(draft.kind.replace('_',' '))}</b> ${esc(draft.customer||'')}
+ <table>${draft.lines.map(l=>`<tr><td>${esc(l.item)}</td><td>${l.quantity}</td><td>₹${l.amount}</td></tr>`).join('')}</table>
+ <b>Total ₹${draft.total}</b>${draft.customer?` · due ₹${draft.due_now} → ₹${draft.due_after} (limit ₹${draft.credit_limit})`:''}
+ <div>${[...draft.warnings].map(w=>`<span class="chip">⚠ ${esc(w.replace(/_/g,' '))}</span>`).join('')}${draft.blocks.map(w=>`<span class="chip bad">✗ ${esc(w.replace(/_/g,' '))}</span>`).join('')}${draft.needs_owner?(draft.approved?'<span class="chip ok">✓ owner approved</span>':'<span class="chip bad">owner approval needed</span>'):''}</div>`;
+ const t=(h,r)=>`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${r.map(a=>`<tr>${a.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</table>`;
+ {const k=[$('mc').value,$('mi').value];$('mc').innerHTML='<option value="">(no customer)</option>'+m.customers.map(c=>`<option>${esc(c.name)}</option>`).join('');$('mi').innerHTML=m.items.map(i=>`<option>${esc(i.name)}</option>`).join('');$('mc').value=k[0];$('mi').value=k[1]||$('mi').options[0].value;
+  $('names').innerHTML=[...m.customers.map(c=>c.name),...m.items.map(i=>i.name)].map(n=>`<option value="${esc(n)}">`).join('')}
+ lastM=m.metrics;impact();
+ const sm=m.summary;$('sum').innerHTML=`Entries ${sm.entries_today} · credit ₹${sm.credit_sales} · cash ₹${sm.cash_sales} · payments ₹${sm.payments_received} · total dues ₹${sm.total_dues}<div>${sm.low_stock.map(x=>`<span class="chip">⚠ low: ${esc(x)}</span>`).join('')}</div>`;
+ $('tables').innerHTML=t(['Customer','Due ₹','Limit ₹'],m.customers.map(c=>[c.name,c.due,c.lim]))+t(['Item','Price ₹','Stock'],m.items.map(i=>[i.name,i.price,i.stock+(i.low?' ⚠ low':'')]));
+ $('log').innerHTML=m.log.map(l=>{let d={};try{d=JSON.parse(l.detail)}catch(e){}
+  const txt={draft:()=>`Draft ready: ${(d.kind||'').replace('_',' ')} ${d.customer||''} ₹${d.total??''}${(d.warnings||[]).length?' ⚠ '+d.warnings.join(', '):''}`,committed:()=>`Saved to ledger: entry #${d.entry} · ₹${d.total}`,owner_approved:()=>'Owner approved',customer_added:()=>`Customer added: ${d.name}`,customer_updated:()=>`Customer updated: ${d.name}`,customer_deleted:()=>`Customer deleted: ${d.name}`,item_added:()=>`Item added: ${d.name}`,item_updated:()=>`Item updated: ${d.name}`,item_deleted:()=>`Item deleted: ${d.name}`,cancelled:()=>'Draft cancelled'}[l.event];
+  return `<div class="${l.event==='committed'?'c':(l.event==='draft'&&d.needs_owner)?'w':''}">${new Date(l.ts*1000).toLocaleTimeString()} · ${esc(txt?txt():l.event)}</div>`}).join('')}
+async function start(){
+ stop();
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:$('dev').value?{exact:$('dev').value}:undefined,echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
+  const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'),cur=stream.getAudioTracks()[0].getSettings().deviceId;
+  $('dev').innerHTML=ds.map(d=>`<option value="${d.deviceId}" ${d.deviceId===cur?'selected':''}>${esc(d.label||'Microphone')}</option>`).join('');
+  ctx=new AudioContext();await ctx.resume();await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([worklet],{type:'application/javascript'})));
+ }catch(e){$('status').textContent='Microphone unavailable: '+e.message;return}
+ ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');ws.binaryType='arraybuffer';
+ ws.onopen=()=>{send({code:$('code').value});$('status').textContent='Connecting…'};
+ ws.onclose=()=>{if($('status').textContent==='Listening')$('status').textContent='Disconnected. Press Start.'};
+ ws.onmessage=e=>{
+  if(typeof e.data!=='string')return play(e.data);
+  const m=JSON.parse(e.data);
+  if(m.type==='ready'){$('status').textContent='Listening';const n=new AudioWorkletNode(ctx,'p');n.port.onmessage=x=>mic(x.data);const z=ctx.createGain();z.gain.value=0;ctx.createMediaStreamSource(stream).connect(n);n.connect(z);z.connect(ctx.destination);
+   $('status').textContent='Listening ('+(stream.getAudioTracks()[0].label||'mic')+')'}
+  else if(m.type==='state')render(m);
+  else if(m.type==='heard')say('You',m.text);
+  else if(m.type==='said')say('Agent',m.text);
+  else if(m.type==='interrupted'){flush();fresh=true}
+  else if(m.type==='turn_complete')fresh=true;
+  else if(m.type==='tool')say('Action',`${m.name} ${m.ok?'✓':'✗ '+m.error}`);
+  else if(m.type==='manage_result')$('mres').textContent=(m.ok?'✓ ':'✗ ')+m.message;
+  else if(m.type==='error')$('status').textContent=m.message}}
+function stop(){if(ws){ws.onclose=null;ws.close()}flush();stream&&stream.getTracks().forEach(t=>t.stop());ctx&&ctx.close();ws=ctx=stream=null;$('status').textContent='Idle'}
+$('rec').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ if(!ws||ws.readyState!==1){$('status').textContent='Press Start first, then choose the recording';return}
+ $('status').textContent='Playing recording…';
+ try{const ab=await f.arrayBuffer(),dec=await new AudioContext().decodeAudioData(ab);
+  const n=Math.ceil(dec.duration*16000),oc=new OfflineAudioContext(1,n,16000),s=oc.createBufferSource();s.buffer=dec;s.connect(oc.destination);s.start();
+  const pcm=(await oc.startRendering()).getChannelData(0);
+  for(let i=0;i<pcm.length&&ws&&ws.readyState===1;i+=640){
+   const c=pcm.subarray(i,i+640),o=new Int16Array(c.length);let en=0;
+   c.forEach((v,k)=>{v=Math.max(-1,Math.min(1,v));o[k]=v*32767;en+=v*v});
+   $('lvl').style.width=Math.min(100,Math.sqrt(en/c.length)*600)+'%';
+   ws.send(o.buffer);await new Promise(r=>setTimeout(r,40))}
+  const tail=new Int16Array(640);for(let i=0;i<40&&ws&&ws.readyState===1;i++){ws.send(tail.slice().buffer);await new Promise(r=>setTimeout(r,40))}
+  lastVoice=performance.now();waiting=true;$('status').textContent='Listening'
+ }catch(err){$('status').textContent='Could not play that file: '+err.message}
+ e.target.value=''};
+$('sendtx').onclick=()=>send({type:'text',text:$('tx').value});
+$('dev').onchange=start;
+$('mgo').onclick=()=>{if(!ws||ws.readyState!==1){$('status').textContent='Press Start first';return}send({type:'manual',kind:$('mk').value,customer:$('mc').value,item:$('mi').value,quantity:$('mq').value})};
+new MutationObserver(()=>{const s=$('status'),t=s.textContent;s.className=(t.startsWith('Listening')||t.startsWith('Playing'))?'on':(t==='Idle'||t==='Connecting…'||t.startsWith('Press'))?'':'bad'}).observe($('status'),{childList:true,characterData:true,subtree:true});
+const OPS={add_customer:['Credit limit ₹','Opening due ₹ (optional)'],update_customer:['New credit limit ₹ (optional)',''],delete_customer:['',''],add_item:['Price ₹','Stock'],update_item:['New price ₹ (optional)','New stock count (optional)'],delete_item:['','']};
+function ops(){const o=OPS[$('op').value];$('m1').placeholder=o[0];$('m2').placeholder=o[1];$('m1').style.display=o[0]?'':'none';$('m2').style.display=o[1]?'':'none';$('ma').style.display=/add|update/.test($('op').value)?'':'none'}
+$('op').onchange=ops;ops();
+$('mg').onclick=()=>{if(!ws||ws.readyState!==1){$('mres').textContent='Press Start first';return}
+ const op=$('op').value,d={name:$('mn').value,aliases:$('ma').value};
+ if(op==='add_customer'){d.limit=$('m1').value;d.due=$('m2').value||0}else if(op==='update_customer')d.limit=$('m1').value;
+ else if(op==='add_item'||op==='update_item'){d.price=$('m1').value;d.stock=$('m2').value}
+ send({type:'manage',op,data:d,pin:$('pin').value})};
+$('start').onclick=start;$('stop').onclick=stop;
+$('save').onclick=()=>draft&&send({type:'save',version:draft.version});
+$('cancel').onclick=()=>send({type:'cancel'});
+for(const k of ['approve','reject'])$(k).onclick=()=>draft&&send({type:k,version:draft.version,pin:$('pin').value});
+$('base').oninput=impact;
+$('csv').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['reply,latency_ms\n'+samples.map((v,i)=>`${i+1},${v}`).join('\n')]));a.download='latency.csv';a.click()};
+</script></body></html>
