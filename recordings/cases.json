@@ -1,0 +1,7 @@
+[
+ {"name": "simple credit", "turns": ["simple.wav", "yes.wav"],
+  "expect": [{"kind": "credit_sale", "customer": "c2", "lines": {"sugar": 2}}]},
+ {"name": "multi-item rapid corrections", "turns": ["multi.wav", "correct.wav", "yes.wav"],
+  "expect": [{"kind": "credit_sale", "customer": "c3", "lines": {"rice": 1, "oil": 3, "dal": 2}}]},
+ {"name": "no yes, nothing saved", "turns": ["simple.wav"], "expect": []}
+]
